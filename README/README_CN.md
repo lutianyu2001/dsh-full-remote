@@ -59,8 +59,8 @@ DeepSeek Harness 的 Web 服务只绑定回环地址，且仅当请求的 `Host`
 
 ```mermaid
 flowchart LR
-    A[手机或远程浏览器] --> B[公网隧道<br>cloudflared / ngrok / frp / SSH]
-    B --> C[dsh-full-remote<br>127.0.0.1:3081<br>鉴权 + 头部改写]
+    A[Phone or remote browser] --> B[Public tunnel<br>cloudflared / ngrok / frp / SSH]
+    B --> C[dsh-full-remote<br>127.0.0.1:3081<br>authentication + header rewrite]
     C --> D[DeepSeek Harness Web<br>127.0.0.1:3080]
 ```
 
@@ -111,17 +111,16 @@ flowchart LR
 - 邀请自动使用隧道地址：开隧道 → 生成邀请 → 手机扫码直入（面板显示且可手动覆盖 Origin）
 - 与本地 TLS 互斥（Cloudflare 边缘已提供 HTTPS）；快速隧道地址每次启动随机变化，定位是临时分享 / 救急
 
-### 设备主页（可选落点）
+### 设备主页（需手动开启）
 
-- 登录页第二个按钮“设备主页”进入 `/_dsh_reverse_proxy/home`：查看本设备信息（名称 / 登录 IP / 登录时间 / 会话到期 / 安全状态）
-- 给自己设备改名（主人审批列表里看到“小王的 iPhone”而非“Safari on iOS”）、自助登出（只吊销本设备会话）
-- 登录默认落点仍为 `/`，原有流程不变
+- 登录表单上的第二个按钮会打开 `/_dsh_reverse_proxy/home`：页面会展示设备信息，包括标签、登录 IP/时间、预计到期时间和安全态势，并支持为设备改名和退出登录；退出登录只会撤销此设备
+- 默认登录入口仍是 `/`，原有流程保持不变
 
 ### 移动端
 
 - 通过隧道域名打开设置页时，改动正常持久化；**设置 → 模型** 能加载提供方目录（Harness `0.1.0-rc.8` 起依赖页面引导在官方 `create()` 之后仍钉住 `isLoopback`），其中包含 `DeepSeek-V4-Flash-Vision-Exp`
 - “添加工作区”使用应用内目录浏览，不会在宿主机显示器上弹出系统对话框
-- 左侧边栏的 **反向代理** 入口打开一个带两个标签页的页面。**控制台** 标签显示连接状态、汇总计数（待处理 / 运行中 / 会话）和 **待我处理**——等你处理的交互（工具审批、问答或计划评审），按会话每项一行；点一行跳到对应会话，答复在对话里进行，控制台只负责列出和跳转。通道连通不等于会话已同步，界面注明是最近已知状态，断开时提供刷新/重连。配色跟随 Harness 的明暗主题。
+- 左侧边栏的 **反向代理** 入口打开一个带两个标签页的页面。** 控制台** 标签显示连接状态、汇总计数（待处理 / 运行中 / 会话）和 **待我处理**——等你处理的交互（工具审批、问答或计划评审），按会话每项一行；点一行跳到对应会话，答复在对话里进行，控制台只负责列出和跳转。通道连通不等于会话已同步，界面注明是最近已知状态，断开时提供刷新/重连。配色跟随 Harness 的明暗主题。
 - 远程粘贴/拖入图片走同一条已认证的 `/api`（`deepseek-v4-flash-vision-exp` 等图像路由）。默认请求体上限 160 MiB，与 Harness `/api` 桥一致；点阵图响应不做 gzip
 - 想要手机友好的布局（会话区全宽、目录改抽屉、弹窗适配），建议搭配移动端布局插件使用，例如 [dsh-web-mobile](https://github.com/mexiaosqwq/dsh-web-mobile)
 
@@ -180,7 +179,7 @@ allowBuilds:
 4. 将隧道指向该地址，或者点击 **启动 Cloudflare 快速隧道**，用手机扫描面板生成的二维码：
 
    ```sh
-   # 仅为示例，插件不会执行这些命令
+   # Examples only. The plugin does not execute these commands.
    cloudflared tunnel --url http://127.0.0.1:3081
    ngrok http 3081
    ```
@@ -227,28 +226,28 @@ allowBuilds:
   config:
     listenHost: 127.0.0.1
     listenPort: 3081
-    approvalMode: false          # true：新设备需要本机批准
-    allowedCidrs: []             # 例如 ["192.168.1.0/24"]；留空 = 登录后不限 IP
-    trustForwardedFor: false     # true：信任可信本地隧道传来的 X-Forwarded-For 最右值
-    trustCloudflareConnectingIp: false # 仅在 Cloudflare 边缘明确可信时开启
-    upgradeMaxAttempts: 10       # WebSocket 升级失败多少次后锁定
-    upgradeLockoutSeconds: 300   # WebSocket 升级频繁失败的锁定秒数
-    headersTimeoutMs: 15000      # 请求头超时
-    requestTimeoutMs: 300000     # 完整请求超时（含 body）；覆盖远程视觉上传
-    upstreamTimeoutMs: 15000     # TCP 连接 + POST body 结束后等首字节；SSE GET 不用这项
-    commandTimeoutMs: 300000     # 主机命令（/compact 等）的首字节等待；覆盖 /api/commands/execute 与以 "/" 开头的 session.prompt
-    maxRequestBytes: 167772160   # 160 MiB，与 Harness /api 图像信封一致
-    sessionIdleSeconds: 0        # 0 = 关闭；否则按空闲秒数过期
-    rememberDevices: true        # 登录页是否提供“记住这台设备”
-    rememberMaxAgeSeconds: 7776000 # 已记住的设备 90 天没有活动后就会被忘记；0 = 永不过期（浏览器仍会在闲置 400 天后丢掉 cookie）
+    approvalMode: false          # true: approve each new device locally
+    allowedCidrs: []             # e.g. ["192.168.1.0/24"]; empty: any IP after login
+    trustForwardedFor: false     # true: trust rightmost X-Forwarded-For from a trusted local tunnel
+    trustCloudflareConnectingIp: false # true only with trustForwardedFor for a local Cloudflare connector
+    upgradeMaxAttempts: 10       # failed WebSocket upgrades before lockout
+    upgradeLockoutSeconds: 300   # lockout for repeated failed WebSocket upgrades
+    headersTimeoutMs: 15000      # timeout for request headers
+    requestTimeoutMs: 300000     # timeout for the complete request (headers + body); covers remote vision uploads
+    upstreamTimeoutMs: 15000     # TCP connect + first POST byte after the body; not applied to SSE GET
+    commandTimeoutMs: 300000     # first POST byte for host commands (/compact): /api/commands/execute, or a session.prompt whose single text part starts with "/"
+    maxRequestBytes: 167772160   # 160 MiB; matches the Harness /api image envelope
+    sessionIdleSeconds: 0        # 0: off; otherwise idle timeout in seconds
+    rememberDevices: true        # offer "Remember this device" on the login form
+    rememberMaxAgeSeconds: 7776000 # forget a remembered device after 90 days without activity; 0: never (a browser still drops the cookie after 400 unused days)
     auditLog: true
-    allowTokenRead: false        # 更安全的默认值；仅本机工具需要重读时开启
-    accessTokenFile: ""          # 可选：存放访问令牌的文件（至少 24 个字符）；留空 = 随机生成并存在状态文件里
-    cloudflaredPath: ""          # 可选：一键隧道用的 cloudflared 路径
-    tlsCertFile: ""              # 可选本地 HTTPS
+    allowTokenRead: false        # safer default; enable only for local token re-read
+    accessTokenFile: ""          # optional file holding the access token (>= 24 characters); empty: generated and kept in the state file
+    cloudflaredPath: ""          # optional path to cloudflared for the one-click tunnel
+    tlsCertFile: ""              # optional local HTTPS
     tlsKeyFile: ""
-    compressResponses: true      # 协商 br/gzip；跳过 SSE/WS/Range/字体/栅栏页
-    cacheHashedAssets: true      # 私有浏览器缓存 + 有界设备隔离静态 variant 缓存
+    compressResponses: true      # negotiate br/gzip; skip SSE/WS/ranges/fonts/gate pages
+    cacheHashedAssets: true      # private browser cache + bounded per-device static variants
 ```
 
 完整选项、默认值与校验规则定义在包内 `Config` schema（`src/config.ts`）及
@@ -321,7 +320,7 @@ Host/Origin 改写恢复了特权接口，同时也使 Harness 对远程客户�
 
 ## 性能
 
-与一个**已经使用 gzip** 的基线构建对比，共 15 个配对的本机 HTTP 轮次；时间是请求累计耗时，**不是 LCP 或真实手机页面加载时间**。
+与一个**已经使用 gzip** 的基线构建对比，共 15 个配对的本机 HTTP 轮次；时间是请求累计耗时，** 不是 LCP 或真实手机页面加载时间**。
 
 | 场景 | 基线 → 0.5.0 | 含义 |
 |---|---|---|
