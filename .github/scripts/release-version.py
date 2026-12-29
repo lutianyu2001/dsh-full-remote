@@ -12,7 +12,8 @@ dropped), the version is rewritten in each of these the directory has:
                   members that share it, and their entries in Cargo.lock, so --locked holds
   pyproject.toml  [project]'s version, when it is stated there
   build.zig.zon   .version
-  package.json    "version", and the root package's in package-lock.json, so npm ci holds
+  package.json    "version", when it states one, and the root package's in package-lock.json,
+                  so npm ci holds
 The files are changed in place and never committed: run it in a checkout made for the build.
 
 Usage: RELEASE_VERSION=<version> release-version.py   (in the checkout's root)
@@ -40,11 +41,11 @@ def rewrite(path, pattern, new):
 def cargo(new):
     with open("Cargo.toml", encoding="utf-8") as f:
         root = f.read()
-    # The first version line of [package] or [workspace.package], whichever the root has.
+    # The first version line of `[package]` or `[workspace.package]`, whichever the root has.
     table = re.search(
         r'^\[(?:workspace\.)?package\]\n(?:(?!\[).*\n)*?version\s*=\s*"([^"]*)"', root, re.M)
     if not table:
-        sys.exit("Cargo.toml: no version in [package] or [workspace.package]")
+        sys.exit("Cargo.toml: no `version` in `[package]` or `[workspace.package]`")
     old = table.group(1)
     line = r'^(version\s*=\s*")(' + re.escape(old) + r')(")'
     meta = json.loads(subprocess.check_output(
@@ -80,7 +81,7 @@ def zig(new):
     with open("build.zig.zon", encoding="utf-8") as f:
         found = re.search(r'^\s*\.version = "([^"]*)",', f.read(), re.M)
     if not found:
-        sys.exit("build.zig.zon: no .version")
+        sys.exit("build.zig.zon: no `.version`")
     rewrite("build.zig.zon", r'^(\s*\.version = ")(' + re.escape(found.group(1)) + r')(",)', new)
     return found.group(1)
 
@@ -97,8 +98,9 @@ def npm(new):
 
     manifest = load("package.json")
     old = manifest.get("version")
+    # One that only holds development tools is no package and states none: nothing to rewrite.
     if old is None:
-        sys.exit("package.json: no version")
+        return None
     manifest["version"] = new
     dump("package.json", manifest)
     if os.path.exists("package-lock.json"):
@@ -116,7 +118,7 @@ def main():
     if not new:
         return
     if not re.fullmatch(r"[0-9][0-9A-Za-z.+-]*", new):
-        sys.exit(f"RELEASE_VERSION: {new!r} is not a version")
+        sys.exit(f'`RELEASE_VERSION`: "{new}" is not a version')
     manifests = (("Cargo.toml", cargo), ("pyproject.toml", pyproject), ("build.zig.zon", zig),
                  ("package.json", npm))
     seen = False
