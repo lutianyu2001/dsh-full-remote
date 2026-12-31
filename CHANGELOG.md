@@ -3,6 +3,32 @@
 All notable changes to dsh-full-remote (formerly dsh-reverse-proxy) are
 documented in this file.
 
+## 0.7.0 (2026-12-31)
+
+### Changed
+
+- Targets DeepSeek Harness **0.4.0-rc.2** (previously 0.2.2-rc.5); profiles
+  before 0.4 are no longer supported, and Node.js must be `^24.22.3` or
+  `>=26.13.1`. The client compiles and runs against
+  React 19 and Cordis 4.3, and reads the per-session pending interactions from
+  the `uiSession:sessionStatus` service.
+- The in-app directory picker is now obtained by letting the host see a trusted
+  non-loopback authority, so its adaptive picker offers in-app browsing; the
+  former stock-picker override is gone. `DSH_FULL_REMOTE_USE_NATIVE_PICKER=1`
+  still keeps the host's native chooser.
+
+### Fixed
+
+- Remote browsers reach the Harness app again. 0.4 moved `authenticatedUrl` out
+  of the `connection` service, so the proxy now bootstraps its upstream session
+  from the launch URL published on the `webserver/entry-url` event instead.
+
+### Security
+
+- The control routes (`/dsh-reverse-proxy/*`) require a Harness owner session
+  besides the control header, so another local process that only sends the
+  header is refused.
+
 ## 0.6.2 (2026-12-09)
 
 ### Changed

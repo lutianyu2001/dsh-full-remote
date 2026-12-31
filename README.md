@@ -218,16 +218,10 @@ flowchart LR
 
 ## Prerequisites
 
-- Node.js `>=24.9.0`
-- A DeepSeek Harness **web** profile running **0.2** (`0.2.2-rc.5`, the npm
-  `latest` and `next` dist-tags).
-  The plugin depends on the `webServer` and Host `connection` services plus the
-  0.2 client services (`uiSession`, `uiWorkspace`, `ui-approval`,
-  `ui-user-questions`) and is not intended for headless profiles. 0.1.x is
-  not supported: the plugin needs the 0.2 client, which has no
-  `@deepseek-ai/dsh-client-runtime` and keeps pending interactions in the
-  `uiSession` registry. The Remote access snapshot of 0.2.1
-  (`dsh-api-remote-access`) does not restrict the browsers this proxy
+- Node.js `^24.22.3` or `>=26.13.1`
+- A DeepSeek Harness **web** profile running **0.4** (`0.4.0-rc.2`). Profiles
+  before 0.4, and headless profiles, are not supported. The Remote access
+  snapshot (`dsh-api-remote-access`) does not restrict the browsers this proxy
   serves; see [compatibility](./docs/compatibility.md#deepseek-harness-021).
 
 ## Installation
@@ -381,12 +375,10 @@ package `Config` schema (`src/config.ts`) and
 
 Two points to note:
 
-- Installing the plugin pins the in-app directory picker so that a phone
-  can add workspaces. By default the stock adaptive picker is disabled and
-  the browse pair is created at runtime unless another plugin already
-  inserted it. Set `DSH_FULL_REMOTE_USE_NATIVE_PICKER=1` before boot only
-  when you deliberately want the host's native chooser and do not need
-  remote directory browsing.
+- Installing the plugin gives a phone the in-app directory picker for adding
+  workspaces, in place of the host's native OS chooser that a remote browser
+  cannot drive. Set `DSH_FULL_REMOTE_USE_NATIVE_PICKER=1` before boot to keep
+  the native chooser.
 - `backendHost` must remain a loopback address. A wildcard or non-loopback
   value is rejected at load time.
 
@@ -431,12 +423,7 @@ from the internet:
 - Control actions (start, stop, reveal token, change listen address) can
   only be performed from the local Harness window, not from the tunnel
   URL.
-- Settings persistence on a remote page relies on a temporary trust pin
-  until Harness provides a proper deployment trust field. On Harness
-  `0.1.0-rc.8` and later, that pin must survive the official ModuleLoader
-  `create()` replacing `load`; otherwise Settings → Models shows
-  `settings are unavailable in this browser`. "Open on host" from a phone
-  acts on the machine running Harness.
+- "Open on host" from a phone acts on the machine running Harness.
 - `allowTokenRead` defaults to `false`. When explicitly enabled, `GET /token`
   is served over loopback HTTP, so any local process that sends the control
   header can read the token; rotation always returns the replacement token.

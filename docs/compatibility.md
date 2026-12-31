@@ -1,16 +1,18 @@
 # Compatibility and composition
 
-`dsh-full-remote` is a bundle, not a replacement web application. It expects
-the Harness `webServer` and Host `connection` services plus the 0.2 client
-packages it declares in `dsh.client.inject` (`dsh-api-session-controller`,
-`dsh-client-ui-session`, `dsh-client-ui-workspace`, `dsh-client-ui-approval`,
-`dsh-client-ui-user-questions`, `dsh-client-ui-settings`). Its only peer
-dependency is `@deepseek-ai/cordis ~4.1.0` — the official 0.2 convention for
-client plugins. It is verified against DeepSeek Harness **0.2.2-rc.5** (the npm
-`latest` and `next` dist-tags). 0.1.x is not supported: it has
-`@deepseek-ai/dsh-client-runtime` instead of the 0.2 client packages and keeps
-pending interactions outside the `uiSession` registry. It is not intended for a
-headless profile.
+`dsh-full-remote` is a bundle, not a replacement web application. It injects
+the Harness `webServer` service and declares the client packages in
+`dsh.client.inject` (`dsh-api-session-controller`, `dsh-client-ui-session`,
+`dsh-client-ui-session-status`, `dsh-client-ui-workspace`,
+`dsh-client-ui-approval`, `dsh-client-ui-user-questions`,
+`dsh-client-ui-settings`). Its peer dependency is `@deepseek-ai/cordis ~4.3.0`,
+and its client compiles and runs against React 19. It is verified against
+DeepSeek Harness **0.4.0-rc.2**. Profiles before 0.4 are not supported: 0.4
+moved `authenticatedUrl` out of the `connection` service and publishes the
+launch URL through the `webserver/entry-url` event, moved the per-session
+pending-interaction registry into `uiSession:sessionStatus`, defaults every web
+route to authenticated access, and runs the client on React 19. It is not
+intended for a headless profile.
 
 ## 0.5.0 scope
 
@@ -40,9 +42,10 @@ consequences for this plugin:
 
 1. **No policy to register.** A `Principal` is fixed when the Peer is created,
    and the only principal kind the base composition declares is `owner`. A
-   browser that reaches Harness through this proxy is created as an owner Peer
-   — the same reason the index tap pins `connection.isLoopback` — so the
-   deny-by-default path never applies to remote devices. Bundles that register
+   browser that reaches Harness through this proxy carries the proxy's upstream
+   session, which the proxy bootstraps from the launch URL (`webserver/entry-url`)
+   as an owner Peer, so the deny-by-default path never applies to remote
+   devices. Bundles that register
    a policy for a non-owner kind keep working beside this plugin.
 2. **Slots stay compatible.** `settings.section` and `shell.overlay` are
    unchanged. 0.2.1 adds the optional `inline` slot flag and the
@@ -70,30 +73,25 @@ Install the normal Harness web bundle first, then this plugin. The shipped
 `cordis.patch.yml` is applied as a later layer and:
 
 - inserts the `full-remote` host row;
-- conditionally disables the adaptive `directory-picker` row;
-- pins Harness's in-app directory browser at runtime when the official
-  `directory-picker-browse` / `ui-directory-picker-browse` rows are not
-  already present, so remote “Add workspace” does not open a desktop dialog.
+- adds `dsh-full-remote.invalid` to `trustedHosts` of the `connection` row.
+  The Harness opens its in-app directory picker, not a dialog on the host's
+  desktop, once a trusted host is not a loopback one. The name never resolves,
+  so no browser can reach the Harness under it.
 
-The default is remote-safe browse mode. Set
-`DSH_FULL_REMOTE_USE_NATIVE_PICKER=1` before boot to skip that pin and keep
-the Harness adaptive/native picker for a host-only deployment. Do not
-combine that opt-out with a remote directory-browsing requirement.
+Set `DSH_FULL_REMOTE_USE_NATIVE_PICKER=1` before boot to leave that name out
+and let the Harness choose the picker. "Add workspace" may then open a dialog
+that a remote browser cannot see.
 
-If another plugin also inserts `reverse-proxy`, inspect the final profile
-composition. Do not add a second row with that id. Bundles that already
-insert `directory-picker-browse` (for example `deepseek-harness-auth`) can
-be installed together with this plugin; this layer will not insert those
-ids again. The runtime pin looks at `loader.entries()` across nested
-Include trees, not only the loader root store.
+A later layer that sets `trustedHosts` of the `connection` row replaces this
+one's list: keep the name in it. Do not add a second row with the id
+`full-remote`.
 
 ## Known composition constraints
 
 | Component | Interaction | Safe approach |
 |---|---|---|
 | `dsh-web-mobile` or another mobile layout | CSS/layout ownership may overlap; the remote interaction overlay is independent | Install both, keep one owner for global layout, and verify the directory drawer and settings section |
-| Native/adaptive `directory-picker` | Disabled by default; opt-out is explicit | Keep the in-app browse pair enabled for remote use |
-| `deepseek-harness-auth` (or another bundle that inserts `directory-picker-browse`) | Both need the in-app picker; a second insert of the same row id fails boot | This plugin does not insert those ids; it pins browse at runtime only when they are absent from the whole loader tree |
+| A layer that sets `connection`'s `trustedHosts` | It replaces this plugin's list, and the picker may open on the host's desktop | Keep `dsh-full-remote.invalid` in the list |
 | Another reverse proxy/auth gateway | A second gateway can rewrite `Host`/`Origin` or cookies twice | Put this plugin directly in front of Harness Web, or disable the duplicate rewrite/auth layer |
 | TLS terminator / tunnel | Forwarded headers are trusted only when explicitly configured | Set `trustForwardedFor` only behind a loopback edge that strips/rebuilds those headers; set `trustCloudflareConnectingIp` only for a real Cloudflare edge |
 | Cloudflare (or other) edge compression | The edge may already gzip/brotli HTML/JS/CSS/JSON | Proxy-side Brotli/gzip can help LAN/SSH/frp; do not expect a second large byte saving at a compressing edge. Proxy cache hits still avoid upstream work. See [HTTP transport](./http-gzip.md) and [benchmark](./performance-benchmark.md) |
@@ -113,17 +111,13 @@ After composing plugins, verify all of the following through the proxy:
 5. revoking the device closes its active streams;
 6. the host UI still opens its own directory picker when accessed locally;
 7. on a non-loopback hostname, Settings → Models shows the provider catalog
-   rather than `settings are unavailable in this browser` (0.2 resolves the
-   form persistence mode as `ctx.remote.$host.isLoopback ? 'host' : 'memory'`
-   during `ui-settings` apply; the index-tap pin of `connection.isLoopback` is
-   what keeps it `host` behind this proxy);
+   rather than `settings are unavailable in this browser`;
 8. on a non-loopback hostname, Settings → Models lists
    `DeepSeek-V4-Flash-Vision-Exp`, and a paste/drop of a JPEG/PNG/WebP/GIF
    under the Harness image limits is not 413'd by this proxy.
 
-Harness 0.2 (since 0.1.2) protects the Web index and `/api` with a browser-session cookie.
-When the Host Connection service exposes `authenticatedUrl()`, this plugin
-performs the local process-token exchange at proxy start and keeps that cookie
+Harness protects the Web index and `/api` with a browser-session cookie. This
+plugin exchanges the launch URL for one at proxy start and keeps that cookie
 internal; the remote device cookie is never forwarded upstream.
 
 Harness Desktop may start its embedded backend with `--skip-auth` and

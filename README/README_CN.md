@@ -118,16 +118,16 @@ flowchart LR
 
 ### 移动端
 
-- 通过隧道域名打开设置页时，改动正常持久化；**设置 → 模型** 能加载提供方目录（Harness `0.1.0-rc.8` 起依赖页面引导在官方 `create()` 之后仍钉住 `isLoopback`），其中包含 `DeepSeek-V4-Flash-Vision-Exp`
-- “添加工作区”使用应用内目录浏览，不会在宿主机显示器上弹出系统对话框
-- 左侧边栏的 **反向代理** 入口打开一个带两个标签页的页面。** 控制台** 标签显示连接状态、汇总计数（待处理 / 运行中 / 会话）和 **待我处理**——等你处理的交互（工具审批、问答或计划评审），按会话每项一行；点一行跳到对应会话，答复在对话里进行，控制台只负责列出和跳转。通道连通不等于会话已同步，界面注明是最近已知状态，断开时提供刷新/重连。配色跟随 Harness 的明暗主题。
-- 远程粘贴/拖入图片走同一条已认证的 `/api`（`deepseek-v4-flash-vision-exp` 等图像路由）。默认请求体上限 160 MiB，与 Harness `/api` 桥一致；点阵图响应不做 gzip
-- 想要手机友好的布局（会话区全宽、目录改抽屉、弹窗适配），建议搭配移动端布局插件使用，例如 [dsh-web-mobile](https://github.com/mexiaosqwq/dsh-web-mobile)
+- 通过隧道主机名打开页面时，在设置中所做的修改会保留下来。
+- 添加工作区使用应用内目录浏览器，不会在宿主机屏幕上弹出系统对话框。
+- 侧边栏中的 **反向代理** 入口会打开一个包含两个标签页的页面。其中 **控制台** 标签页显示连接状态、汇总计数（待处理 / 运行中 / 会话数）以及 **待我处理**，即等待你处理的交互（工具审批、提问或计划评审），每个会话占一行。点击某一行可跳转到对应会话；你在对话中直接回答，因此控制台只列出会话并提供链接。连接可用并不代表会话已经同步。各项数值均标注为最后已知值，通道断开时会提供刷新/重连控件。颜色跟随 Harness 的浅色/深色主题。
+- 针对 `deepseek-v4-flash-vision-exp`（以及其他支持图像的路由），图片的粘贴和拖放都通过同一条经过身份验证的 `/api` 路径。默认请求体上限为 160 MiB，与 Harness 一致。光栅图像响应不进行 gzip 压缩。
+- 如需适合手机的布局（全宽的会话区域、目录抽屉、适配后的对话框），可搭配移动端布局插件使用，例如 [dsh-web-mobile](https://github.com/mexiaosqwq/dsh-web-mobile)。
 
 ## 前置要求
 
-- Node.js `>=24.9.0`
-- DeepSeek Harness 的 **web** profile（**0.2**，即 npm dist-tag `latest` 和 `next` 的 `0.2.2-rc.5`）。插件依赖 `webServer`、Host Connection 服务，以及 0.2 的客户端服务（`uiSession`、`uiWorkspace`、`ui-approval`、`ui-user-questions`），不适用于 headless profile。不支持 0.1.x，因为插件需要 0.2 的客户端：它没有 `@deepseek-ai/dsh-client-runtime`，待处理的交互由 `uiSession` 注册表发布。0.2.1 的 Remote 访问快照（`dsh-api-remote-access`）不会收紧本代理服务的浏览器身份，见[兼容性](../docs/compatibility.md#deepseek-harness-021)。
+- Node.js `^24.22.3` 或 `>=26.13.1`
+- 运行 **0.4**（`0.4.0-rc.2`）的 DeepSeek Harness **web** profile。不支持 0.4 之前的 profile，也不支持 headless profile。Remote access 快照（`dsh-api-remote-access`）不会限制本代理所服务的浏览器，参见 [兼容性](../docs/compatibility.md#deepseek-harness-021)。
 
 ## 安装
 
@@ -250,13 +250,12 @@ allowBuilds:
     cacheHashedAssets: true      # private browser cache + bounded per-device static variants
 ```
 
-完整选项、默认值与校验规则定义在包内 `Config` schema（`src/config.ts`）及
-`src/config-validation.ts`；发布包不包含源码目录。
+完整的选项列表（包括默认值和校验规则）定义在包内的 `Config` schema（`src/config.ts`）和 `src/config-validation.ts` 中（源码未包含在已发布的包中）。
 
-两点说明：
+有以下两点需要说明：
 
-- 安装插件会钉住应用内目录选择器，使手机可以添加工作区。默认禁用官方自适应选择器，并在组合里还没有官方 browse 行时于运行时创建它；只有明确需要宿主原生选择器、且不需要远程目录浏览时，才在启动前设置 `DSH_FULL_REMOTE_USE_NATIVE_PICKER=1`。
-- `backendHost` 必须是回环地址，通配地址或非回环地址在加载时会被拒绝。
+- 安装该插件后，手机在添加工作区时会使用应用内目录选择器，不会打开宿主机上的系统选择器，因为远程浏览器无法操作它。如需保留原生选择器，请在启动前设置 `DSH_FULL_REMOTE_USE_NATIVE_PICKER=1`。
+- `backendHost` 必须保持为回环地址。通配符或非回环地址的值会在加载时被拒绝。
 
 ## 安全模型
 
@@ -279,13 +278,13 @@ Host/Origin 改写恢复了特权接口，同时也使 Harness 对远程客户�
 
 ## 局限
 
-- 控制操作（启动、停止、查看令牌、修改监听地址）仅可在本机 Harness 窗口执行，隧道地址下无效。
-- 远程页面上的设置持久化依赖临时的信任注入，待 Harness 提供正式的部署信任字段后可以移除。Harness `0.1.0-rc.8` 起的模块加载器会在 `create()` 时覆盖 `load`，本插件的页面引导必须在那之后继续包装，否则远程 **设置 → 模型** 会报 `settings are unavailable in this browser`。手机上的“在宿主机打开”作用于运行 Harness 的机器。
-- `allowTokenRead` 默认 `false`。显式开启时，`GET /token` 会通过回环 HTTP 提供，任何能发送控制头的本机进程均可读取；轮换令牌始终会返回新令牌。
-- 默认情况下，运行在本机的隧道会让所有远程客户端在代理看来都是 `127.0.0.1`。因此 `allowedCidrs` 与按 IP 登录锁定只对“隧道整体”生效；如需按真实客户端 IP 生效，请在可信本地边缘后设置 `trustForwardedFor: true`。
-- 插件以自身的访问控制层替代 Harness 的远程信任校验，该层若存在缺陷，影响严重。若 Harness 未来提供官方远程访问能力，应重新评估本插件的定位。
-- 一键快速隧道：URL 每次启动随机变化（旧邀请与登录失效）、官方定位是临时/测试用途，非 HTML 大流量内容受 Cloudflare 条款限制；首次使用需按需下载 cloudflared（18–52 MB，取决于平台），Windows ARM64 没有官方构建（可自行安装后填 `cloudflaredPath`）。日常稳定入口仍建议自备 frp / ngrok / 命名隧道。
-- 代理侧 Brotli/gzip 可帮助局域网与 SSH/frp；Cloudflare 快速隧道边缘可能已压缩，不能假设仍有相同字节收益，但命中的代理静态缓存仍可减少上游工作。对话 WebSocket 流、SSE 与插件自己的登录/等待/主页不走该 HTTP 压缩路径。完整约定：[HTTP 传输](../docs/http-gzip.zh.md)；实测收益与代价：[性能报告](../docs/performance-benchmark.zh.md)。
+- 控制操作（启动、停止、显示令牌、更改监听地址）只能在本地 Harness 窗口中执行，不能通过隧道 URL 执行。
+- 手机上的“在主机上打开”操作作用于运行 Harness 的机器。
+- `allowTokenRead` 默认为 `false`。显式启用后，`GET /token` 会通过回环 HTTP 提供服务，因此任何发送控制头的本地进程都能读取令牌；令牌轮换始终返回替换后的令牌。
+- 默认情况下，在同一台机器上运行的隧道会让代理将每个远程客户端都视为 `127.0.0.1`。因此，除非在可信的本地边缘之后设置 `trustForwardedFor: true`，否则 `allowedCidrs` 和按 IP 的登录锁定均作用于整个隧道。
+- 该插件以自身的访问控制层取代 Harness 的远程信任检查。这一层的缺陷会带来严重后果。如果 Harness 将来提供官方远程访问，应重新评估该插件的作用。
+- 一键快速隧道：每次启动时 URL 都是随机的（旧的邀请和登录会失效），Cloudflare 将快速隧道定位为临时/测试用途，相关条款限制大流量的非 HTML 内容，首次使用时还会按需下载 cloudflared（18–52 MB，具体取决于平台；Windows ARM64 没有官方构建，需自行安装并设置 `cloudflaredPath`）。如需稳定的日常入口，请自行准备 frp / ngrok / 命名隧道。
+- 代理端的 Brotli/gzip 对局域网和 SSH/frp 场景有帮助；Cloudflare 快速隧道可能已经在边缘完成压缩，因此不要假定在那里也能节省同样多的字节。静态代理缓存命中仍可省去上游处理。这条 HTTP 路径不会压缩模型的实时 WebSocket 输出、SSE 以及插件的登录页、等待页和设备主页。完整约定见 [HTTP 传输](../docs/http-gzip.zh.md)；实测收益与代价见 [性能报告](../docs/performance-benchmark.zh.md)。
 
 ## 截图
 
