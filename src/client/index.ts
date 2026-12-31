@@ -15,7 +15,7 @@
  */
 import type { Context } from '@deepseek-ai/cordis'
 import type { ISessions } from '@deepseek-ai/dsh-api-session-controller/client'
-import type { UiSession } from '@deepseek-ai/dsh-client-ui-session/client'
+import type { UiSessionStatus } from '@deepseek-ai/dsh-client-ui-session-status/client'
 import type { UiWorkspace } from '@deepseek-ai/dsh-client-ui-workspace/client'
 // Type-only: pulls the `ctx.slots` service merge (ui-renderer owns SlotRegistry in 0.2)
 // and the `settings.section` slot types.
@@ -30,7 +30,7 @@ import { isLoopbackHost } from '../hosts.ts'
 import type { AuditResult, InviteResult, ProxyApi, ProxyStatus, SelfCheckResult, SessionInfo } from './types.ts'
 import { CONTROL_HEADER, CONTROL_HEADER_VALUE, CONTROL_PREFIX } from '../control.ts'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface SlotMap {
     'sidebar.panellist': {
       kind: 'list'
@@ -44,7 +44,7 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
   }
 }
 
-export const inject = ['slots', 'sessions', 'uiSession', 'locale']
+export const inject = ['slots', 'sessions', 'uiSession', 'uiSession:sessionStatus', 'locale']
 
 /**
  * Map a control-surface HTTP failure to the Error `toastFromCaught` already
@@ -115,12 +115,7 @@ function createApi(): ProxyApi {
     approveSession: id => post<{ ok: boolean }>('/sessions/approve', { id }),
     revokeSession: id => post<{ ok: boolean }>('/sessions/revoke', { id }),
     renameSession: (id, label) => post<{ ok: boolean }>('/sessions/rename', { id, label }),
-    selfCheck: async () => {
-      const result = await post<SelfCheckResult>('/self-check')
-      const trusted = (globalThis as { __DSH_FULL_REMOTE_TRUSTED__?: number }).__DSH_FULL_REMOTE_TRUSTED__ === 1
-      const failed = (globalThis as { __DSH_FULL_REMOTE_BOOTSTRAP_FAILED__?: number }).__DSH_FULL_REMOTE_BOOTSTRAP_FAILED__ === 1
-      return { ...result, trustBootstrap: trusted, bootstrapFailed: failed }
-    },
+    selfCheck: () => post<SelfCheckResult>('/self-check'),
     invite: (publicBase) => post<InviteResult>('/invite', publicBase === undefined ? {} : { publicBase }),
     audit: (limit, event) => request<AuditResult>(withQuery('/audit', { limit, event })),
     startTunnel: () => post('/tunnel/start'),
@@ -130,12 +125,6 @@ function createApi(): ProxyApi {
 }
 
 export function apply(ctx: Context): void {
-  // Remote settings persistence is decided inside `ui-settings` apply as
-  // `ctx.remote.$host.isLoopback ? 'host' : 'memory'`, and `$host.isLoopback`
-  // copies `connection.isLoopback` when Host facts are minted. The index tap in
-  // `page-bootstrap.ts` pins that flag before official plugins apply; Harness
-  // 0.2 removed the client `settingsScope` service, so there is no later
-  // binder to wrap here.
   const api = createApi()
   const { t, dispose } = bindTranslate(ctx)
   if (dispose !== undefined) ctx.effect(() => dispose)
@@ -153,11 +142,11 @@ export function apply(ctx: Context): void {
     inject: () => ({ t }),
   }, ReverseProxyIcon))
 
-  ctx.inject(['sessions', 'uiSession', 'connection', 'uiWorkspace'], (scope: Context) => {
+  ctx.inject(['sessions', 'uiSession:sessionStatus', 'connection', 'uiWorkspace'], (scope: Context) => {
     const sessions = scope.get('sessions') as ISessions | undefined
-    const uiSession = scope.get('uiSession') as UiSession | undefined
-    if (sessions === undefined || uiSession === undefined) return
-    const source = createPendingSource(sessions, uiSession)
+    const status = scope.get('uiSession:sessionStatus') as UiSessionStatus | undefined
+    if (sessions === undefined || status === undefined) return
+    const source = createPendingSource(sessions, status)
     // Structural public face keeps this bundle independent of connection internals.
     const handle = scope.get('connection') as ConnectionSourceHandle | undefined
     const workspace = scope.get('uiWorkspace') as UiWorkspace | undefined

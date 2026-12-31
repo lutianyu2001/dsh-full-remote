@@ -486,12 +486,6 @@ export function RemoteSection({ api, t, embedded, locked }: RemoteSectionProps) 
     if (fenceDetail !== undefined) {
       selfCheckRows.push({ tone: check.fence.ok ? 'ok' : 'warn', text: fenceDetail })
     }
-    selfCheckRows.push({
-      tone: check.bootstrapFailed === true ? 'warn' : 'ok',
-      text: check.bootstrapFailed === true
-        ? t('check.bootstrapFail')
-        : check.trustBootstrap === true ? t('check.bootstrapOk') : t('check.bootstrapMissing'),
-    })
     selfCheckRows.push({ tone: 'ok', text: check.tls ? t('check.tlsOn') : t('check.tlsOff') })
     selfCheckRows.push({ tone: check.auditLog ? 'ok' : 'warn', text: check.auditLog ? t('check.auditOn') : t('check.auditOff') })
     selfCheckRows.push({

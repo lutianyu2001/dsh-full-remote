@@ -351,9 +351,6 @@ describe('index enhancements', () => {
     assert.match(out, /typeof c\.randomUUID!=="function"/)
     assert.match(out, /AbortSignal/)
     assert.match(out, /AS\.any/)
-    assert.match(out, /__DSH_FULL_REMOTE_TRUSTED__/)
-    assert.match(out, /__ModuleLoader__/)
-    assert.match(out, /@deepseek-ai\/dsh-client-connection/)
   })
 })
 
@@ -372,16 +369,23 @@ describe('real index fixture', () => {
 })
 
 describe('bundle patch', () => {
-  it('disables the adaptive picker and only inserts full-remote', async () => {
-    const yaml = await readFile(new URL('../cordis.patch.yml', import.meta.url), 'utf8')
-    assert.match(yaml, /id: directory-picker\n {2}disabled: !!js process\.env\.DSH_FULL_REMOTE_USE_NATIVE_PICKER !== '1'/)
+  const patch = () => readFile(new URL('../cordis.patch.yml', import.meta.url), 'utf8')
+
+  it('only inserts full-remote and leaves the directory-picker rows to the Harness', async () => {
+    const yaml = await patch()
     assert.match(yaml, /id: full-remote\n {6}name: '@tianyulu\/dsh-full-remote'/)
     const ids = [...yaml.matchAll(/^\s*- id: ([^\s#]+)/gm)].map(match => match[1])
-    assert.equal(new Set(ids).size, ids.length)
-    assert.equal(ids.includes('directory-picker-browse'), false)
-    assert.equal(ids.includes('ui-directory-picker-browse'), false)
-    const inserted = [...yaml.matchAll(/^ {4}- id: ([^\s#]+)/gm)].map(match => match[1])
-    assert.deepEqual(inserted, ['full-remote'])
+    assert.deepEqual(ids, ['connection', 'full-remote'])
+  })
+
+  it('trusts one unresolvable name beside the invocation hosts, unless the native picker is asked for', async () => {
+    const source = /trustedHosts: !!js "(.+)"$/m.exec(await patch())?.[1]
+    assert.ok(source)
+    const evaluate = (env: Record<string, string>) => new Function('ctx', 'process', `return ${source}`)(
+      { webStartup: { trustedHosts: ['app.internal'] } }, { env },
+    ) as string[]
+    assert.deepEqual(evaluate({}), ['app.internal', 'dsh-full-remote.invalid'])
+    assert.deepEqual(evaluate({ DSH_FULL_REMOTE_USE_NATIVE_PICKER: '1' }), ['app.internal'])
   })
 })
 

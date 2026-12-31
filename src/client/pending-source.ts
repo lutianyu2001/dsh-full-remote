@@ -3,17 +3,18 @@
  *
  * Official composers take over `conversation.composer`, which sits at the
  * bottom of the current session. On a phone that panel is easy to miss, and
- * waits on a session that is not current never appear at all. Harness 0.2
+ * waits on a session that is not current never appear at all. Harness
  * publishes pending interactions through the `uiSession` registry and exposes
- * the highest-precedence request per Session on `uiSession.sessionStatus`, so
- * this source turns that registry into the stable snapshot the overlay can
+ * the highest-precedence request per Session on the `uiSession:sessionStatus`
+ * service, so this source turns that registry into the stable snapshot the overlay can
  * answer from — no session instantiation on this side.
  */
 import type { ISessions, SessionListState } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { PendingApproval } from '@deepseek-ai/dsh-client-ui-approval/client'
+import type { SessionPendingInteraction } from '@deepseek-ai/dsh-client-ui-session/client'
 import type {
-  SessionPendingInteraction, SessionStatus, SessionStatusSnapshot, UiSession,
-} from '@deepseek-ai/dsh-client-ui-session/client'
+  SessionStatus, SessionStatusSnapshot, UiSessionStatus,
+} from '@deepseek-ai/dsh-client-ui-session-status/client'
 import type { PendingQuestion } from '@deepseek-ai/dsh-client-ui-user-questions/client'
 import { isLoopbackHost } from '../hosts.ts'
 
@@ -209,12 +210,15 @@ export type PendingSource = {
 }
 
 /**
- * Subscribe to the Session list and the `uiSession` pending-interaction
- * registry. Titles come from the list snapshot; the interactions themselves
+ * Subscribe to the Session list and the Session status table, which carries
+ * each Session's pending interaction. Titles come from the list snapshot; the interactions themselves
  * arrive answerable, published by their owning domain (questions,
  * approvals) — this source never instantiates a Session.
  */
-export function createPendingSource(sessions: ISessions, uiSession: UiSession): PendingSource {
+export function createPendingSource(
+  sessions: ISessions,
+  sessionStatus: Pick<UiSessionStatus, 'getSnapshot' | 'subscribe'>,
+): PendingSource {
   const listeners = new Set<() => void>()
   const waits = new Map<string, SessionPendingInteraction>()
   let snapshot = EMPTY_STATE
@@ -227,7 +231,7 @@ export function createPendingSource(sessions: ISessions, uiSession: UiSession): 
   const collect = () => {
     if (disposed) return
     const list = sessions.list.getSnapshot()
-    const status: SessionStatusSnapshot = uiSession.sessionStatus.getSnapshot()
+    const status: SessionStatusSnapshot = sessionStatus.getSnapshot()
     const items: RemotePendingItem[] = []
     const views: RemoteSessionView[] = []
     const nextWaits = new Map<string, SessionPendingInteraction>()
@@ -264,7 +268,7 @@ export function createPendingSource(sessions: ISessions, uiSession: UiSession): 
   }
 
   const listUnsub = sessions.list.subscribe(collect)
-  const statusUnsub = uiSession.sessionStatus.subscribe(collect)
+  const statusUnsub = sessionStatus.subscribe(collect)
   collect()
 
   return {

@@ -463,9 +463,8 @@ function pipeUpstreamBody(incoming: IncomingMessage, res: ServerResponse, encodi
 
 /**
  * Exchange Harness's process launch token for its browser-session cookie.
- * Harness 0.1.2 authenticates the Web index and every `/api` request with
- * this cookie, while older releases simply have no `authenticatedUrl` method
- * and therefore never call this compatibility path.
+ * The Harness authenticates the Web index and every `/api` request with this
+ * cookie.
  */
 export function bootstrapUpstreamCookie(options: BootstrapUpstreamCookieOptions): Promise<string | undefined> {
   const authority = rewriteLoopbackAuthority(options.backendPort)

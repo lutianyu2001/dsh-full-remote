@@ -23,9 +23,9 @@
  * Modified by Tianyu (Sky) Lu in 2026: wait for the control route and write settings under the id full-remote
  */
 import { spawn } from 'node:child_process'
-import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { delimiter, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const PLUGIN_DIR = join(fileURLToPath(import.meta.url), '..', '..')
@@ -112,8 +112,7 @@ async function main() {
 
   // 2. Community-standard install: web-app first, then this plugin.
   // `dsh plugin add` appends to `dsh.profile.bundles`. Our later patch layer
-  // conditionally disables the adaptive picker and enables the browse pair;
-  // adding web-app first keeps the target row present for that override.
+  // overrides Connection's row; adding web-app first keeps that row present.
   await dsh(['plugin', '--profile', 'smoke', 'add', join(HARNESS_DIR, 'packages/bundle/web-app')])
   await dsh(['plugin', '--profile', 'smoke', 'add', pluginSource])
 
@@ -128,9 +127,18 @@ async function main() {
     '',
   ].join('\n'))
 
+  // A display and a chooser binary, and no SSH launch: the host on which the
+  // Harness by itself would choose the native directory picker.
+  const chooserDir = join(process.env.DSH_HOME, 'chooser-bin')
+  await mkdir(chooserDir)
+  await writeFile(join(chooserDir, 'zenity'), '#!/bin/sh\nexit 1\n', { mode: 0o755 })
+  const attended = { ...process.env, DISPLAY: ':0', PATH: `${chooserDir}${delimiter}${process.env.PATH}` }
+  for (const key of ['SSH_CONNECTION', 'SSH_CLIENT', 'SSH_TTY', 'DSH_FULL_REMOTE_USE_NATIVE_PICKER']) delete attended[key]
+
   // 3. Boot the real composition.
   const server = spawn('pnpm', ['dsh', '--profile', 'smoke', '--port', PORT], {
     cwd: HARNESS_DIR,
+    env: attended,
     stdio: ['ignore', 'pipe', 'pipe'],
     detached: true,
   })
@@ -163,23 +171,48 @@ async function main() {
       return undefined
     }
 
+    phase = 'step3b-harness-auth'
+    // 3b. The control surface admits only the Harness owner. A request without
+    // a session is refused; the launch URL in the boot banner gives an owner's.
+    const unauth = await fetchWithGrace(`${BASE}/dsh-reverse-proxy/status`, { headers: CONTROL }, 'unauthenticated control route')
+    if (unauth !== undefined) {
+      assert(unauth.status === 401 || unauth.status === 503, 'unauthenticated control route refused', `status ${unauth.status}`)
+      await unauth.arrayBuffer().catch(() => {})
+    }
+    const ansi = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g')
+    const launchPattern = new RegExp(`https?://(?:127\\.0\\.0\\.1|localhost):${PORT}/[^\\s'"]*token=[^\\s'"]+`)
+    let launchUrl
+    for (let attempt = 0; attempt < 60 && launchUrl === undefined; attempt++) {
+      launchUrl = bootLog.join('').replace(ansi, '').match(launchPattern)?.[0]
+      if (launchUrl === undefined) await new Promise(resolve => setTimeout(resolve, 250))
+    }
+    if (!assert(launchUrl !== undefined, 'harness launch token URL', 'not found in boot stdout')) return
+    const launchResponse = await fetch(launchUrl, { redirect: 'manual' })
+    const harnessSetCookies = typeof launchResponse.headers.getSetCookie === 'function'
+      ? launchResponse.headers.getSetCookie()
+      : (launchResponse.headers.get('set-cookie') ? [launchResponse.headers.get('set-cookie')] : [])
+    const harnessCookie = harnessSetCookies.map(entry => entry.split(';', 1)[0]).filter(Boolean).join('; ')
+    await launchResponse.arrayBuffer().catch(() => {})
+    if (!assert(harnessCookie.length > 0, 'harness launch session cookie', `status ${launchResponse.status}, set-cookie count ${harnessSetCookies.length}`)) return
+    const AUTH_CONTROL = { ...CONTROL, cookie: harnessCookie }
+
     phase = 'step4-status/listen/start'
     // 4. Control surface: status, listen, start.
-    const status0 = await json(await fetchWithGrace(`${BASE}/dsh-reverse-proxy/status`, { headers: CONTROL }, 'status'), 'status')
+    const status0 = await json(await fetchWithGrace(`${BASE}/dsh-reverse-proxy/status`, { headers: AUTH_CONTROL }, 'status'), 'status')
     assert(status0?.running === false, 'status snapshot', JSON.stringify(status0))
     assert(status0?.trustForwardedFor === false, 'default trustForwardedFor', JSON.stringify(status0))
 
-    const audit0 = await json(await fetch(`${BASE}/dsh-reverse-proxy/audit`, { headers: CONTROL }), 'audit viewer')
+    const audit0 = await json(await fetch(`${BASE}/dsh-reverse-proxy/audit`, { headers: AUTH_CONTROL }), 'audit viewer')
     assert(audit0?.enabled === true && Array.isArray(audit0?.events), 'audit viewer', JSON.stringify(audit0))
 
     const listen = await json(await fetch(`${BASE}/dsh-reverse-proxy/listen`, {
-      method: 'POST', headers: { ...CONTROL, 'content-type': 'application/json' },
+      method: 'POST', headers: { ...AUTH_CONTROL, 'content-type': 'application/json' },
       body: JSON.stringify({ host: '127.0.0.1', port: 0 }),
     }), 'listen')
     assert(listen !== undefined, 'listen call', 'no JSON response')
 
     const started = await json(await fetch(`${BASE}/dsh-reverse-proxy/start`, {
-      method: 'POST', headers: CONTROL,
+      method: 'POST', headers: AUTH_CONTROL,
     }), 'start')
     assert(started?.running === true && started?.target !== undefined, 'proxy start', JSON.stringify(started))
     if (started?.running !== true) return
@@ -208,11 +241,11 @@ async function main() {
     // 7. Restart resets the buckets, then the real token logs in. The listen
     // override is port 0, so a restart can land on a NEW free port — always
     // re-read the target from the fresh start response.
-    await fetch(`${BASE}/dsh-reverse-proxy/stop`, { method: 'POST', headers: CONTROL })
-    const restarted = await json(await fetch(`${BASE}/dsh-reverse-proxy/start`, { method: 'POST', headers: CONTROL }), 'restart')
+    await fetch(`${BASE}/dsh-reverse-proxy/stop`, { method: 'POST', headers: AUTH_CONTROL })
+    const restarted = await json(await fetch(`${BASE}/dsh-reverse-proxy/start`, { method: 'POST', headers: AUTH_CONTROL }), 'restart')
     assert(restarted?.running === true, 'proxy restart', JSON.stringify(restarted))
     const restartedProxy = `http://127.0.0.1:${new URL(restarted.target).port}`
-    const token = await json(await fetch(`${BASE}/dsh-reverse-proxy/token`, { headers: CONTROL }), 'token')
+    const token = await json(await fetch(`${BASE}/dsh-reverse-proxy/token`, { headers: AUTH_CONTROL }), 'token')
     assert(typeof token?.accessToken === 'string' && token.accessToken.length >= 24, 'token reveal', JSON.stringify(token))
     const login = await fetch(`${restartedProxy}/_dsh_reverse_proxy/login`, {
       method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' },
@@ -230,6 +263,8 @@ async function main() {
     assert(index.status === 200, 'authenticated index', `status ${index.status}`)
     assert(html.includes('data-plugin="dsh-reverse-proxy"'), 'randomUUID polyfill', 'marker missing from index')
     assert(html.includes('viewport-fit=cover'), 'viewport injection', 'viewport-fit missing from index')
+    const picker = /__DSH_DIRECTORY_PICKER_BACKEND__[^{]*(\{[^}]*\})/.exec(html)?.[1]
+    assert(picker?.includes('browse') === true, 'in-app directory picker', `advertised ${picker}`)
 
     phase = 'step8-privileged-api-fence'
     // 8b. Exercise the real privileged RPC routes through the proxy. A
@@ -260,12 +295,12 @@ async function main() {
     phase = 'step9-stop'
     // 9. Per-device sessions: the login created one device; kicking it must
     // revoke the cookie immediately.
-    const listed = await json(await fetch(`${BASE}/dsh-reverse-proxy/sessions`, { headers: CONTROL }), 'sessions list')
+    const listed = await json(await fetch(`${BASE}/dsh-reverse-proxy/sessions`, { headers: AUTH_CONTROL }), 'sessions list')
     assert(Array.isArray(listed?.sessions) && listed.sessions.length >= 1, 'device session listed', JSON.stringify(listed))
     if (listed === undefined) return
     const deviceId = listed.sessions[0].id
     const revoked = await json(await fetch(`${BASE}/dsh-reverse-proxy/sessions/revoke`, {
-      method: 'POST', headers: { ...CONTROL, 'content-type': 'application/json' },
+      method: 'POST', headers: { ...AUTH_CONTROL, 'content-type': 'application/json' },
       body: JSON.stringify({ id: deviceId }),
     }), 'session revoke')
     assert(revoked?.ok === true, 'session revoke ok', JSON.stringify(revoked))
@@ -273,7 +308,7 @@ async function main() {
     assert(kicked.status === 303, 'revoked device redirected to login', `status ${kicked.status}`)
 
     // 10. Clean stop.
-    const stopped = await json(await fetch(`${BASE}/dsh-reverse-proxy/stop`, { method: 'POST', headers: CONTROL }), 'stop')
+    const stopped = await json(await fetch(`${BASE}/dsh-reverse-proxy/stop`, { method: 'POST', headers: AUTH_CONTROL }), 'stop')
     assert(stopped?.running === false, 'proxy stop', JSON.stringify(stopped))
   } finally {
     kill()

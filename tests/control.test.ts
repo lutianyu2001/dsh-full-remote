@@ -324,10 +324,9 @@ describe('runtime control surface', () => {
     cleanups.push(() => rm(dir, { recursive: true, force: true }))
     const ctx = {
       ...makeContext(),
-      get(name: string) {
-        return name === 'connection'
-          ? { authenticatedUrl: (base: string) => `${base}/?token=launch-token` }
-          : undefined
+      emit(_thisArg: unknown, event: string, baseUrl: string, entries: Array<{ url?: string, open?: boolean }>) {
+        // Harness 0.2.2+ publishes the launch URL through `webserver/entry-url`.
+        if (event === 'webserver/entry-url') entries.push({ url: `${baseUrl}/?token=launch-token`, open: true })
       },
     }
 

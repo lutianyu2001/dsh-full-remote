@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: 2026 Tianyu (Sky) Lu
 # SPDX-License-Identifier: MIT AND Apache-2.0
 # Modified by Tianyu (Sky) Lu in 2026: Node 24 alone, the checks a release needs, and a boot of DeepSeek Harness
-# 0.2.2-rc.5
+# 0.4.0-rc.2
 
 # CI: lint, typecheck, tests and build on each system the Harness runs on, a browser smoke in Chromium, and a real
 # boot of the plugin in DeepSeek Harness. Runs on a push to main and on a pull request, and release.yml runs it through
@@ -22,7 +22,7 @@ permissions:
   contents: read
 
 env:
-  # The Harness needs Node 24.9.0 or later, and the plugin runs only inside it.
+  # The Harness needs Node 24.22.3 or later in the 24 line, and the plugin runs only inside it.
   NODE_VERSION: 24.24.0
 
 jobs:
@@ -76,11 +76,11 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           package-manager-cache: false
       - run: pnpm install --frozen-lockfile
-      # dsh-v0.2.2-rc.5, the Harness the plugin is verified against (scripts/bootstrap.mjs pins the same commit).
+      # dsh-v0.4.0-rc.2, the Harness the plugin is verified against (scripts/bootstrap.mjs pins the same commit).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: deepseek-ai/deepseek-harness
-          ref: 9c2670d3bce5275e0d1610272958121af87787bb
+          ref: 29eacede0b60be1d4943f53ab40854d55a207ffd
           path: .harness
           filter: blob:none
           persist-credentials: false
