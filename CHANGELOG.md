@@ -3,7 +3,7 @@
 All notable changes to dsh-remote-proxy (formerly dsh-full-remote, and
 dsh-reverse-proxy before that) are documented in this file.
 
-## Unreleased
+## 0.8.0 (2026-12-31)
 
 ### Changed
 
