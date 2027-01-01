@@ -371,11 +371,11 @@ describe('real index fixture', () => {
 describe('bundle patch', () => {
   const patch = () => readFile(new URL('../cordis.patch.yml', import.meta.url), 'utf8')
 
-  it('only inserts full-remote and leaves the directory-picker rows to the Harness', async () => {
+  it('only inserts remote-proxy and leaves the directory-picker rows to the Harness', async () => {
     const yaml = await patch()
-    assert.match(yaml, /id: full-remote\n {6}name: '@tianyulu\/dsh-full-remote'/)
+    assert.match(yaml, /id: remote-proxy\n {6}name: '@tianyulu\/dsh-remote-proxy'/)
     const ids = [...yaml.matchAll(/^\s*- id: ([^\s#]+)/gm)].map(match => match[1])
-    assert.deepEqual(ids, ['connection', 'full-remote'])
+    assert.deepEqual(ids, ['connection', 'remote-proxy'])
   })
 
   it('trusts one unresolvable name beside the invocation hosts, unless the native picker is asked for', async () => {
@@ -384,8 +384,8 @@ describe('bundle patch', () => {
     const evaluate = (env: Record<string, string>) => new Function('ctx', 'process', `return ${source}`)(
       { webStartup: { trustedHosts: ['app.internal'] } }, { env },
     ) as string[]
-    assert.deepEqual(evaluate({}), ['app.internal', 'dsh-full-remote.invalid'])
-    assert.deepEqual(evaluate({ DSH_FULL_REMOTE_USE_NATIVE_PICKER: '1' }), ['app.internal'])
+    assert.deepEqual(evaluate({}), ['app.internal', 'dsh-remote-proxy.invalid'])
+    assert.deepEqual(evaluate({ DSH_REMOTE_PROXY_USE_NATIVE_PICKER: '1' }), ['app.internal'])
   })
 })
 

@@ -2,7 +2,7 @@
  * Client entry — the reverse-proxy page and its loopback control API.
  *
  * Registers a left-sidebar entry (`sidebar.panellist`) and the page it opens
- * (`main`, key `full-remote`): the cross-session task console at the top, and
+ * (`main`, key `remote-proxy`): the cross-session task console at the top, and
  * below it, on a local browser, the full reverse-proxy settings. Every text
  * follows the active DeepSeek Harness language through the host locale service.
  */
@@ -11,7 +11,7 @@
  * SPDX-FileCopyrightText: 2026 Nino Kroesen
  * SPDX-FileCopyrightText: 2026 Tianyu (Sky) Lu
  * SPDX-License-Identifier: MIT AND Apache-2.0
- * Modified by Tianyu (Sky) Lu in 2026: register the settings section under the id full-remote
+ * Modified by Tianyu (Sky) Lu in 2026: register the settings section under the id remote-proxy
  */
 import type { Context } from '@deepseek-ai/cordis'
 import type { ISessions } from '@deepseek-ai/dsh-api-session-controller/client'
@@ -136,7 +136,7 @@ export function apply(ctx: Context): void {
   // Left sidebar entry: one icon that opens the reverse-proxy page.
   ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
     name: 'sidebar.panellist',
-    id: 'full-remote',
+    id: 'remote-proxy',
     order: 30,
     label: () => t('action.label'),
     inject: () => ({ t }),
@@ -158,7 +158,7 @@ export function apply(ctx: Context): void {
     scope.effect(() => () => { connection.dispose(); source.dispose() }, 'reverse-proxy: console')
     scope.slots.inject('main', () => scope.slots.register({
       name: 'main',
-      key: 'full-remote',
+      key: 'remote-proxy',
       inject: () => ({
         api,
         t,

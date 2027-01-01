@@ -1,5 +1,5 @@
 {
-  "name": "@tianyulu/dsh-full-remote",
+  "name": "@tianyulu/dsh-remote-proxy",
   "version": "0.7.0",
   "description": "DeepSeek Harness plugin for remote access: a token-gated reverse proxy keeps settings, credentials, and file access working over public tunnels and on other devices instead of returning 403. Per-device sessions.",
   "type": "module",
@@ -66,11 +66,11 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/lutianyu2001/dsh-full-remote.git"
+    "url": "git+https://github.com/lutianyu2001/dsh-remote-proxy.git"
   },
-  "homepage": "https://github.com/lutianyu2001/dsh-full-remote#readme",
+  "homepage": "https://github.com/lutianyu2001/dsh-remote-proxy#readme",
   "bugs": {
-    "url": "https://github.com/lutianyu2001/dsh-full-remote/issues"
+    "url": "https://github.com/lutianyu2001/dsh-remote-proxy/issues"
   },
   "keywords": [
     "dsh",

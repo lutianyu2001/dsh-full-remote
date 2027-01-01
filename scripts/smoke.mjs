@@ -1,5 +1,5 @@
 /**
- * Real-boot smoke test for dsh-full-remote.
+ * Real-boot smoke test for dsh-remote-proxy.
  *
  * Boots a real DeepSeek Harness web profile with this plugin installed via
  * the community-standard `dsh plugin add` flow, then exercises the control
@@ -20,7 +20,7 @@
  * SPDX-FileCopyrightText: 2026 JUANWANG-BUAA
  * SPDX-FileCopyrightText: 2026 Tianyu (Sky) Lu
  * SPDX-License-Identifier: MIT AND Apache-2.0
- * Modified by Tianyu (Sky) Lu in 2026: wait for the control route and write settings under the id full-remote
+ * Modified by Tianyu (Sky) Lu in 2026: wait for the control route and write settings under the id remote-proxy
  */
 import { spawn } from 'node:child_process'
 import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises'
@@ -121,7 +121,7 @@ async function main() {
   // the opt-in explicit in the isolated smoke home rather than weakening the
   // plugin's shipped patch or silently relying on a default.
   await writeFile(join(process.env.DSH_HOME, 'cordis.patch.yml'), [
-    '- id: full-remote',
+    '- id: remote-proxy',
     '  config:',
     '    allowTokenRead: true',
     '',
@@ -133,7 +133,7 @@ async function main() {
   await mkdir(chooserDir)
   await writeFile(join(chooserDir, 'zenity'), '#!/bin/sh\nexit 1\n', { mode: 0o755 })
   const attended = { ...process.env, DISPLAY: ':0', PATH: `${chooserDir}${delimiter}${process.env.PATH}` }
-  for (const key of ['SSH_CONNECTION', 'SSH_CLIENT', 'SSH_TTY', 'DSH_FULL_REMOTE_USE_NATIVE_PICKER']) delete attended[key]
+  for (const key of ['SSH_CONNECTION', 'SSH_CLIENT', 'SSH_TTY', 'DSH_REMOTE_PROXY_USE_NATIVE_PICKER']) delete attended[key]
 
   // 3. Boot the real composition.
   const server = spawn('pnpm', ['dsh', '--profile', 'smoke', '--port', PORT], {

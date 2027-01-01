@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for your interest in dsh-full-remote! It is a small,
+Thanks for your interest in dsh-remote-proxy! It is a small,
 single-purpose [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)
 bundle, so most changes are small and self-contained.
 

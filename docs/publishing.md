@@ -1,8 +1,8 @@
 # Publishing
 
-The package is published to npm as `@tianyulu/dsh-full-remote` by the `Release` workflow
+The package is published to npm as `@tianyulu/dsh-remote-proxy` by the `Release` workflow
 (`.github/workflows/release.yml`), through npm's trusted publishing: npm accepts a publish
-from that workflow in `lutianyu2001/dsh-full-remote` without a token and attaches
+from that workflow in `lutianyu2001/dsh-remote-proxy` without a token and attaches
 provenance to the version. A release goes out in this order:
 
 1. **Version.** Set `version` in `package.json`, move the `Unreleased` entries of
@@ -13,13 +13,13 @@ provenance to the version. A release goes out in this order:
 
    ```sh
    scripts/pack-release.sh
-   DSH_HOME=<SCRATCH_DIR> dsh plugin --profile web add "$PWD"/release/tianyulu-dsh-full-remote-<VERSION>.tgz
+   DSH_HOME=<SCRATCH_DIR> dsh plugin --profile web add "$PWD"/release/tianyulu-dsh-remote-proxy-<VERSION>.tgz
    DSH_HOME=<SCRATCH_DIR> dsh --profile web --port <PORT>
    ```
 
    `scripts/pack-release.sh` installs from `pnpm-lock.yaml`, runs `pnpm run check:ci`
    (lint, typecheck, unit and client tests, build) and writes
-   `release/tianyulu-dsh-full-remote-<VERSION>.tgz`. Open the printed address, start the
+   `release/tianyulu-dsh-remote-proxy-<VERSION>.tgz`. Open the printed address, start the
    proxy in **Settings → Reverse proxy** and sign in through it.
 3. **Tag** the release commit, and no other, and push the commit and the tag:
 
@@ -34,22 +34,22 @@ provenance to the version. A release goes out in this order:
    with the tarball attached and notes generated from the commits. A pre-release tag
    (`v<VERSION>-rc.<N>`, likewise `-alpha`, `-beta`, `-pre`, `-preview`, `-dev`) is packed
    with that version and gets a GitHub pre-release only, never an npm version.
-4. **Check** that `npm view @tianyulu/dsh-full-remote version` prints the new version. A
+4. **Check** that `npm view @tianyulu/dsh-remote-proxy version` prints the new version. A
    package's page can answer 404 for some minutes after a new version;
-   `https://registry.npmjs.org/@tianyulu/dsh-full-remote/<VERSION>` answers at once.
+   `https://registry.npmjs.org/@tianyulu/dsh-remote-proxy/<VERSION>` answers at once.
 
 ### Trusted publisher
 
 npm trusts the workflow through a trusted publisher set on the package:
 
 ```sh
-npm trust list @tianyulu/dsh-full-remote
+npm trust list @tianyulu/dsh-remote-proxy
 ```
 
 shows it, and the owner of the `@tianyulu` scope sets it, signed in with `npm login`, with
 
 ```sh
-npm trust github @tianyulu/dsh-full-remote --file release.yml --repo lutianyu2001/dsh-full-remote --env npm --allow-publish
+npm trust github @tianyulu/dsh-remote-proxy --file release.yml --repo lutianyu2001/dsh-remote-proxy --env npm --allow-publish
 ```
 
 `npm trust` needs npm 11.15.0 or later. The publishing job runs in the GitHub environment
@@ -61,7 +61,7 @@ which trusted publishing needs.
 `scripts/publish-npm.sh` also publishes from this machine, signed in with `npm login`:
 
 ```sh
-scripts/publish-npm.sh release/tianyulu-dsh-full-remote-<VERSION>.tgz
+scripts/publish-npm.sh release/tianyulu-dsh-remote-proxy-<VERSION>.tgz
 ```
 
 It does nothing when npm already has that version, so the workflow run for the same tag

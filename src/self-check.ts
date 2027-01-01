@@ -41,7 +41,7 @@ export function probeFence(spec: {
   const timeoutMs = spec.timeoutMs ?? 3_000
   const body = JSON.stringify({
     type: 'client-request',
-    rpcId: 'dsh-full-remote-self-check',
+    rpcId: 'dsh-remote-proxy-self-check',
     method: METHOD,
     payload: { args: {} },
   })

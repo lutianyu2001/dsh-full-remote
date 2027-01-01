@@ -197,7 +197,7 @@ export function loginPage(locale: PageLocale, error = '', prefill: { invite?: st
   const fields = useInvite
     ? `<input type="hidden" name="invite" value="${safeInvite}"><p>${copy.inviteHint}</p><button type="submit">${copy.submit}</button>`
     : `<label for="token">${copy.label}</label><input id="token" name="token" type="password" autocomplete="current-password" required autofocus>${remember}<button type="submit">${copy.submit}</button><button type="submit" name="next" value="home" class="secondary">${copy.deviceHome}</button>`
-  return `${shell(locale, copy.title)}${LOGIN_EXTRA_CSS}</style></head><body><main class="card"><p class="kicker">dsh-full-remote</p><h1>${copy.title}</h1><p>${copy.intro}</p>${message}<form id="login" method="post" action="${LOGIN_PATH}">${fields}</form>${autoSubmit}</main></body></html>`
+  return `${shell(locale, copy.title)}${LOGIN_EXTRA_CSS}</style></head><body><main class="card"><p class="kicker">dsh-remote-proxy</p><h1>${copy.title}</h1><p>${copy.intro}</p>${message}<form id="login" method="post" action="${LOGIN_PATH}">${fields}</form>${autoSubmit}</main></body></html>`
 }
 
 
@@ -206,7 +206,7 @@ export function waitPage(locale: PageLocale, id: string, label: string) {
   const copy = WAIT_COPY[locale] ?? WAIT_COPY.zh
   const safeLabel = escapeHtml(label)
   const poll = `fetch(${jsValue(waitStatusPath(id))},{credentials:'same-origin',cache:'no-store'}).then(function(r){return r.json()}).then(function(d){if(d.status==='active'){location.href='/'}else if(d.status==='rejected'){clearInterval(t);document.getElementById('state').textContent=${jsValue(copy.rejected)}}else if(d.status==='unknown'){clearInterval(t);document.getElementById('state').textContent=${jsValue(copy.expired)}}},function(){})`
-  return `${shell(locale, copy.title)}${WAIT_EXTRA_CSS}</style></head><body><main class="card"><p class="kicker">dsh-full-remote</p><h1>${copy.title}</h1><p>${copy.intro}</p><p class="device">${safeLabel}</p><div class="spinner" aria-hidden="true"></div><p id="state">${copy.pending}</p><script>var t=setInterval(function(){${poll}},2000)</script></main></body></html>`
+  return `${shell(locale, copy.title)}${WAIT_EXTRA_CSS}</style></head><body><main class="card"><p class="kicker">dsh-remote-proxy</p><h1>${copy.title}</h1><p>${copy.intro}</p><p class="device">${safeLabel}</p><div class="spinner" aria-hidden="true"></div><p id="state">${copy.pending}</p><script>var t=setInterval(function(){${poll}},2000)</script></main></body></html>`
 }
 
 /** Format a timestamp for the page locale (server timezone — the gate pages
@@ -236,5 +236,5 @@ export function homePage(locale: PageLocale, data: {
   const expires = formatPageTime(locale, data.createdAt + data.sessionMaxAgeSeconds * 1000)
   const approval = data.approvalMode ? copy.approvalOn : copy.approvalOff
   const rememberedRow = data.remembered === true ? `<dt>${copy.remembered}</dt><dd>${copy.rememberedOn}</dd>` : ''
-  return `${shell(locale, copy.title)}${HOME_EXTRA_CSS}</style></head><body><main class="card"><p class="kicker">dsh-full-remote</p><h1>${copy.title}</h1><p>${copy.intro}</p>${via}<dl><dt>${copy.device}</dt><dd>${safeLabel}</dd>${ipRow}<dt>${copy.signedIn}</dt><dd>${formatPageTime(locale, data.createdAt)}</dd><dt>${copy.expires}</dt><dd>${expires}</dd>${rememberedRow}<dt>${copy.security}</dt><dd>${copy.tokenGate} · ${approval}</dd></dl><a class="enter" href="/">${copy.enter}</a><form class="rename" method="post" action="${HOME_RENAME_PATH}"><label for="label">${copy.renameLabel}</label><input id="label" name="label" type="text" maxlength="64" value="${safeLabel}"><p class="hint">${copy.renameHint}</p><button type="submit">${copy.renameSubmit}</button></form><form class="logout" method="post" action="${LOGOUT_PATH}"><button type="submit">${copy.logout}</button><p class="hint">${copy.logoutHint}</p></form></main></body></html>`
+  return `${shell(locale, copy.title)}${HOME_EXTRA_CSS}</style></head><body><main class="card"><p class="kicker">dsh-remote-proxy</p><h1>${copy.title}</h1><p>${copy.intro}</p>${via}<dl><dt>${copy.device}</dt><dd>${safeLabel}</dd>${ipRow}<dt>${copy.signedIn}</dt><dd>${formatPageTime(locale, data.createdAt)}</dd><dt>${copy.expires}</dt><dd>${expires}</dd>${rememberedRow}<dt>${copy.security}</dt><dd>${copy.tokenGate} · ${approval}</dd></dl><a class="enter" href="/">${copy.enter}</a><form class="rename" method="post" action="${HOME_RENAME_PATH}"><label for="label">${copy.renameLabel}</label><input id="label" name="label" type="text" maxlength="64" value="${safeLabel}"><p class="hint">${copy.renameHint}</p><button type="submit">${copy.renameSubmit}</button></form><form class="logout" method="post" action="${LOGOUT_PATH}"><button type="submit">${copy.logout}</button><p class="hint">${copy.logoutHint}</p></form></main></body></html>`
 }

@@ -1,6 +1,6 @@
 version = 1
 
-# Modified by Tianyu (Sky) Lu in 2026: publish as @tianyulu/dsh-full-remote under MIT AND Apache-2.0
+# Modified by Tianyu (Sky) Lu in 2026: publish as @tianyulu/dsh-remote-proxy under MIT AND Apache-2.0
 [[annotations]]
 path = ["package.json"]
 SPDX-FileCopyrightText = ["2026 JUANWANG-BUAA", "2026 Tianyu (Sky) Lu"]
@@ -30,7 +30,7 @@ path = ["SECURITY.md"]
 SPDX-FileCopyrightText = ["2026 JUANWANG-BUAA", "2026 Tianyu (Sky) Lu"]
 SPDX-License-Identifier = "MIT AND Apache-2.0"
 
-# Modified by Tianyu (Sky) Lu in 2026: state DeepSeek Harness 0.2.1-rc.3 and the id full-remote
+# Modified by Tianyu (Sky) Lu in 2026: state DeepSeek Harness 0.2.1-rc.3 and the id remote-proxy
 [[annotations]]
 path = ["docs/compatibility.md"]
 SPDX-FileCopyrightText = ["2026 JUANWANG-BUAA", "2026 Tianyu (Sky) Lu"]

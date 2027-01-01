@@ -1,4 +1,4 @@
-# dsh-full-remote
+# dsh-remote-proxy
 
 <p align="right">
     <a href="../README.md">English</a> | <strong>中文</strong>
@@ -60,7 +60,7 @@ DeepSeek Harness 的 Web 服务只绑定回环地址，且仅当请求的 `Host`
 ```mermaid
 flowchart LR
     A[Phone or remote browser] --> B[Public tunnel<br>cloudflared / ngrok / frp / SSH]
-    B --> C[dsh-full-remote<br>127.0.0.1:3081<br>authentication + header rewrite]
+    B --> C[dsh-remote-proxy<br>127.0.0.1:3081<br>authentication + header rewrite]
     C --> D[DeepSeek Harness Web<br>127.0.0.1:3080]
 ```
 
@@ -133,7 +133,7 @@ flowchart LR
 
 ### 从 npm 安装（推荐）
 
-npm 上的包名是 `@tianyulu/dsh-full-remote`。
+npm 上的包名是 `@tianyulu/dsh-remote-proxy`。
 
 1. 如果 profile 里装着上游的 `dsh-full-remote` 包，先把它移除，因为两个包注册的是同一个插件。状态文件会保留，访问令牌和已登录的设备也随之保留。
 
@@ -141,19 +141,19 @@ npm 上的包名是 `@tianyulu/dsh-full-remote`。
    dsh plugin --profile web remove dsh-full-remote
    ```
 
-   插件在组合里的那一行 id 是 `full-remote`。在 profile 的 `cordis.patch.yml` 里为上游的包写在 `- id: reverse-proxy` 下的配置，要把 id 改成这个。
+   插件在组合里的那一行 id 是 `remote-proxy`。在 profile 的 `cordis.patch.yml` 里为上游的包写在 `- id: reverse-proxy` 下的配置，要把 id 改成这个。
 
 2. 把插件添加到 web profile，然后启动 Harness。
 
    ```sh
-   dsh plugin --profile web add @tianyulu/dsh-full-remote
+   dsh plugin --profile web add @tianyulu/dsh-remote-proxy
    dsh --profile web
    ```
 
 升级时把最新版本添加到同一个 profile，然后重启 `dsh web`：
 
 ```sh
-dsh plugin --profile web add @tianyulu/dsh-full-remote@latest
+dsh plugin --profile web add @tianyulu/dsh-remote-proxy@latest
 ```
 
 ### 从源码构建
@@ -161,14 +161,14 @@ dsh plugin --profile web add @tianyulu/dsh-full-remote@latest
 ```sh
 pnpm install
 pnpm pack --pack-destination <OUT_DIR>
-dsh plugin --profile web add <OUT_DIR>/tianyulu-dsh-full-remote-<VERSION>.tgz
+dsh plugin --profile web add <OUT_DIR>/tianyulu-dsh-remote-proxy-<VERSION>.tgz
 ```
 
 `pnpm pack` 会执行 `prepare` 构建。直接从 Git 安装时同样会执行；pnpm ≥ 10 需要在 profile 的 `pnpm-workspace.yaml` 里放行：
 
 ```yaml
 allowBuilds:
-  '@tianyulu/dsh-full-remote': true
+  '@tianyulu/dsh-remote-proxy': true
 ```
 
 ## 用法
@@ -221,8 +221,8 @@ allowBuilds:
 常用选项：
 
 ```yaml
-- id: full-remote
-  name: '@tianyulu/dsh-full-remote'
+- id: remote-proxy
+  name: '@tianyulu/dsh-remote-proxy'
   config:
     listenHost: 127.0.0.1
     listenPort: 3081
@@ -254,7 +254,7 @@ allowBuilds:
 
 有以下两点需要说明：
 
-- 安装该插件后，手机在添加工作区时会使用应用内目录选择器，不会打开宿主机上的系统选择器，因为远程浏览器无法操作它。如需保留原生选择器，请在启动前设置 `DSH_FULL_REMOTE_USE_NATIVE_PICKER=1`。
+- 安装该插件后，手机在添加工作区时会使用应用内目录选择器，不会打开宿主机上的系统选择器，因为远程浏览器无法操作它。如需保留原生选择器，请在启动前设置 `DSH_REMOTE_PROXY_USE_NATIVE_PICKER=1`。
 - `backendHost` 必须保持为回环地址。通配符或非回环地址的值会在加载时被拒绝。
 
 ## 安全模型
@@ -297,17 +297,17 @@ Host/Origin 改写恢复了特权接口，同时也使 Harness 对远程客户�
 一键快速隧道、一次性邀请二维码、访问令牌、带来源 IP 的已连接设备
 （行内改名），以及审计查看器。
 
-![反向代理控制面板](https://raw.githubusercontent.com/lutianyu2001/dsh-full-remote/main/docs/screenshots/preview-desktop.png)
+![反向代理控制面板](https://raw.githubusercontent.com/lutianyu2001/dsh-remote-proxy/main/docs/screenshots/preview-desktop.png)
 
 | 一次性手机邀请（二维码） | 行内改名的已连接设备 |
 |---|---|
-| ![手机邀请](https://raw.githubusercontent.com/lutianyu2001/dsh-full-remote/main/docs/screenshots/preview-invite.png) | ![已连接设备](https://raw.githubusercontent.com/lutianyu2001/dsh-full-remote/main/docs/screenshots/preview-devices.png) |
+| ![手机邀请](https://raw.githubusercontent.com/lutianyu2001/dsh-remote-proxy/main/docs/screenshots/preview-invite.png) | ![已连接设备](https://raw.githubusercontent.com/lutianyu2001/dsh-remote-proxy/main/docs/screenshots/preview-devices.png) |
 
 ### 移动端
 
 | 手机登录页 | 移动控制面板 |
 |---|---|
-| ![移动端登录](https://raw.githubusercontent.com/lutianyu2001/dsh-full-remote/main/docs/screenshots/preview-mobile-login.png) | ![移动面板](https://raw.githubusercontent.com/lutianyu2001/dsh-full-remote/main/docs/screenshots/preview-mobile-panel.png) |
+| ![移动端登录](https://raw.githubusercontent.com/lutianyu2001/dsh-remote-proxy/main/docs/screenshots/preview-mobile-login.png) | ![移动面板](https://raw.githubusercontent.com/lutianyu2001/dsh-remote-proxy/main/docs/screenshots/preview-mobile-panel.png) |
 
 ### 门面页
 
@@ -315,7 +315,7 @@ Host/Origin 改写恢复了特权接口，同时也使 Harness 对远程客户�
 
 | 设备主页 | 等待审批 |
 |---|---|
-| ![设备主页](https://raw.githubusercontent.com/lutianyu2001/dsh-full-remote/main/docs/screenshots/preview-home.png) | ![等待审批](https://raw.githubusercontent.com/lutianyu2001/dsh-full-remote/main/docs/screenshots/preview-wait.png) |
+| ![设备主页](https://raw.githubusercontent.com/lutianyu2001/dsh-remote-proxy/main/docs/screenshots/preview-home.png) | ![等待审批](https://raw.githubusercontent.com/lutianyu2001/dsh-remote-proxy/main/docs/screenshots/preview-wait.png) |
 
 ## 性能
 

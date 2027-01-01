@@ -1,4 +1,4 @@
-# dsh-full-remote
+# dsh-remote-proxy
 
 <p align="right">
     <strong>English</strong> | <a href="./README/README_CN.md">中文</a>
@@ -82,7 +82,7 @@ local endpoint it publishes.
 ```mermaid
 flowchart LR
     A[Phone or remote browser] --> B[Public tunnel<br>cloudflared / ngrok / frp / SSH]
-    B --> C[dsh-full-remote<br>127.0.0.1:3081<br>authentication + header rewrite]
+    B --> C[dsh-remote-proxy<br>127.0.0.1:3081<br>authentication + header rewrite]
     C --> D[DeepSeek Harness Web<br>127.0.0.1:3080]
 ```
 
@@ -228,7 +228,7 @@ flowchart LR
 
 ### From npm (Recommended)
 
-The package is `@tianyulu/dsh-full-remote` on npm.
+The package is `@tianyulu/dsh-remote-proxy` on npm.
 
 1. If the profile has the original `dsh-full-remote` package installed, remove
    it first, since both register the same plugin. The state file, and with it
@@ -238,21 +238,21 @@ The package is `@tianyulu/dsh-full-remote` on npm.
    dsh plugin --profile web remove dsh-full-remote
    ```
 
-   The plugin's row in the composition has the id `full-remote`: settings
+   The plugin's row in the composition has the id `remote-proxy`: settings
    written for the original package under `- id: reverse-proxy` in the
    profile's `cordis.patch.yml` take that id.
 
 2. Add the plugin to the web profile and start Harness.
 
    ```sh
-   dsh plugin --profile web add @tianyulu/dsh-full-remote
+   dsh plugin --profile web add @tianyulu/dsh-remote-proxy
    dsh --profile web
    ```
 
 To upgrade, add the newest version to the same profile and restart `dsh web`:
 
 ```sh
-dsh plugin --profile web add @tianyulu/dsh-full-remote@latest
+dsh plugin --profile web add @tianyulu/dsh-remote-proxy@latest
 ```
 
 ### Building from Source
@@ -260,7 +260,7 @@ dsh plugin --profile web add @tianyulu/dsh-full-remote@latest
 ```sh
 pnpm install
 pnpm pack --pack-destination <OUT_DIR>
-dsh plugin --profile web add <OUT_DIR>/tianyulu-dsh-full-remote-<VERSION>.tgz
+dsh plugin --profile web add <OUT_DIR>/tianyulu-dsh-remote-proxy-<VERSION>.tgz
 ```
 
 `pnpm pack` runs the `prepare` build. Installing straight from Git runs it
@@ -268,7 +268,7 @@ too; on pnpm ≥ 10, allow it in the profile's `pnpm-workspace.yaml`:
 
 ```yaml
 allowBuilds:
-  '@tianyulu/dsh-full-remote': true
+  '@tianyulu/dsh-remote-proxy': true
 ```
 
 ## Usage
@@ -340,8 +340,8 @@ The reverse-proxy page follows the active DeepSeek Harness language and has no l
 Common options:
 
 ```yaml
-- id: full-remote
-  name: '@tianyulu/dsh-full-remote'
+- id: remote-proxy
+  name: '@tianyulu/dsh-remote-proxy'
   config:
     listenHost: 127.0.0.1
     listenPort: 3081
@@ -377,7 +377,7 @@ Two points to note:
 
 - Installing the plugin gives a phone the in-app directory picker for adding
   workspaces, in place of the host's native OS chooser that a remote browser
-  cannot drive. Set `DSH_FULL_REMOTE_USE_NATIVE_PICKER=1` before boot to keep
+  cannot drive. Set `DSH_REMOTE_PROXY_USE_NATIVE_PICKER=1` before boot to keep
   the native chooser.
 - `backendHost` must remain a loopback address. A wildcard or non-loopback
   value is rejected at load time.
@@ -461,17 +461,17 @@ address, recommended setup, tunnel target, one-click quick tunnel,
 one-time invite QR, access token, connected devices with source IPs
 (inline rename), and the audit viewer.
 
-![Reverse proxy control panel](https://raw.githubusercontent.com/lutianyu2001/dsh-full-remote/main/docs/screenshots/preview-desktop.png)
+![Reverse proxy control panel](https://raw.githubusercontent.com/lutianyu2001/dsh-remote-proxy/main/docs/screenshots/preview-desktop.png)
 
 | One-time phone invite (QR) | Connected devices with inline rename |
 |---|---|
-| ![Phone invite](https://raw.githubusercontent.com/lutianyu2001/dsh-full-remote/main/docs/screenshots/preview-invite.png) | ![Connected devices](https://raw.githubusercontent.com/lutianyu2001/dsh-full-remote/main/docs/screenshots/preview-devices.png) |
+| ![Phone invite](https://raw.githubusercontent.com/lutianyu2001/dsh-remote-proxy/main/docs/screenshots/preview-invite.png) | ![Connected devices](https://raw.githubusercontent.com/lutianyu2001/dsh-remote-proxy/main/docs/screenshots/preview-devices.png) |
 
 ### Mobile
 
 | Login page | Control panel |
 |---|---|
-| ![Mobile login](https://raw.githubusercontent.com/lutianyu2001/dsh-full-remote/main/docs/screenshots/preview-mobile-login.png) | ![Mobile panel](https://raw.githubusercontent.com/lutianyu2001/dsh-full-remote/main/docs/screenshots/preview-mobile-panel.png) |
+| ![Mobile login](https://raw.githubusercontent.com/lutianyu2001/dsh-remote-proxy/main/docs/screenshots/preview-mobile-login.png) | ![Mobile panel](https://raw.githubusercontent.com/lutianyu2001/dsh-remote-proxy/main/docs/screenshots/preview-mobile-panel.png) |
 
 ### Gate pages
 
@@ -480,7 +480,7 @@ itself, and the first-visit approval wait page.
 
 | Device home | Waiting for approval |
 |---|---|
-| ![Device home](https://raw.githubusercontent.com/lutianyu2001/dsh-full-remote/main/docs/screenshots/preview-home.png) | ![Waiting for approval](https://raw.githubusercontent.com/lutianyu2001/dsh-full-remote/main/docs/screenshots/preview-wait.png) |
+| ![Device home](https://raw.githubusercontent.com/lutianyu2001/dsh-remote-proxy/main/docs/screenshots/preview-home.png) | ![Waiting for approval](https://raw.githubusercontent.com/lutianyu2001/dsh-remote-proxy/main/docs/screenshots/preview-wait.png) |
 
 ## Performance
 

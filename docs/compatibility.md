@@ -1,6 +1,6 @@
 # Compatibility and composition
 
-`dsh-full-remote` is a bundle, not a replacement web application. It injects
+`dsh-remote-proxy` is a bundle, not a replacement web application. It injects
 the Harness `webServer` service and declares the client packages in
 `dsh.client.inject` (`dsh-api-session-controller`, `dsh-client-ui-session`,
 `dsh-client-ui-session-status`, `dsh-client-ui-workspace`,
@@ -72,26 +72,26 @@ collides with nor needs anything from it.
 Install the normal Harness web bundle first, then this plugin. The shipped
 `cordis.patch.yml` is applied as a later layer and:
 
-- inserts the `full-remote` host row;
-- adds `dsh-full-remote.invalid` to `trustedHosts` of the `connection` row.
+- inserts the `remote-proxy` host row;
+- adds `dsh-remote-proxy.invalid` to `trustedHosts` of the `connection` row.
   The Harness opens its in-app directory picker, not a dialog on the host's
   desktop, once a trusted host is not a loopback one. The name never resolves,
   so no browser can reach the Harness under it.
 
-Set `DSH_FULL_REMOTE_USE_NATIVE_PICKER=1` before boot to leave that name out
+Set `DSH_REMOTE_PROXY_USE_NATIVE_PICKER=1` before boot to leave that name out
 and let the Harness choose the picker. "Add workspace" may then open a dialog
 that a remote browser cannot see.
 
 A later layer that sets `trustedHosts` of the `connection` row replaces this
 one's list: keep the name in it. Do not add a second row with the id
-`full-remote`.
+`remote-proxy`.
 
 ## Known composition constraints
 
 | Component | Interaction | Safe approach |
 |---|---|---|
 | `dsh-web-mobile` or another mobile layout | CSS/layout ownership may overlap; the remote interaction overlay is independent | Install both, keep one owner for global layout, and verify the directory drawer and settings section |
-| A layer that sets `connection`'s `trustedHosts` | It replaces this plugin's list, and the picker may open on the host's desktop | Keep `dsh-full-remote.invalid` in the list |
+| A layer that sets `connection`'s `trustedHosts` | It replaces this plugin's list, and the picker may open on the host's desktop | Keep `dsh-remote-proxy.invalid` in the list |
 | Another reverse proxy/auth gateway | A second gateway can rewrite `Host`/`Origin` or cookies twice | Put this plugin directly in front of Harness Web, or disable the duplicate rewrite/auth layer |
 | TLS terminator / tunnel | Forwarded headers are trusted only when explicitly configured | Set `trustForwardedFor` only behind a loopback edge that strips/rebuilds those headers; set `trustCloudflareConnectingIp` only for a real Cloudflare edge |
 | Cloudflare (or other) edge compression | The edge may already gzip/brotli HTML/JS/CSS/JSON | Proxy-side Brotli/gzip can help LAN/SSH/frp; do not expect a second large byte saving at a compressing edge. Proxy cache hits still avoid upstream work. See [HTTP transport](./http-gzip.md) and [benchmark](./performance-benchmark.md) |

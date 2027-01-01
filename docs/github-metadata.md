@@ -26,7 +26,7 @@ on it.
 Apply with:
 
 ```sh
-gh api -X PUT /repos/JUANWANG-BUAA/dsh-full-remote/topics \
+gh api -X PUT /repos/lutianyu2001/dsh-remote-proxy/topics \
   -H 'Accept: application/vnd.github+json' \
   -f names[]=dsh-plugin \
   -f names[]=deepseek-harness \
@@ -47,7 +47,7 @@ Instead: **Settings → General → Social preview → Edit** → upload
 
 ## About sidebar extras
 
-- Website: `https://www.npmjs.com/package/dsh-full-remote`.
+- Website: `https://www.npmjs.com/package/@tianyulu/dsh-remote-proxy`.
 - Releases: keep enabled; current tag is `v0.3.7`.
 
 The description, homepage, and topics were applied with `gh repo edit` and

@@ -5,23 +5,23 @@
 # name to Connection's list. `.invalid` is reserved and never resolves
 # (RFC 2606), so no browser can reach the Harness under it, and the check of
 # every request's Host stays as strict as before.
-# Set DSH_FULL_REMOTE_USE_NATIVE_PICKER=1 before boot to leave the choice to
+# Set DSH_REMOTE_PROXY_USE_NATIVE_PICKER=1 before boot to leave the choice to
 # the Harness.
 # This layer must apply AFTER web-app (`dsh plugin --profile web add` appends).
 #
 # SPDX-FileCopyrightText: 2026 JUANWANG-BUAA
 # SPDX-FileCopyrightText: 2026 Tianyu (Sky) Lu
 # SPDX-License-Identifier: MIT AND Apache-2.0
-# Modified by Tianyu (Sky) Lu in 2026: load the plugin by its scoped package name under the id full-remote, and keep the in-app directory picker through Connection's trusted hosts
+# Modified by Tianyu (Sky) Lu in 2026: load the plugin by its scoped package name under the id remote-proxy, and keep the in-app directory picker through Connection's trusted hosts
 - id: connection
   config:
-    trustedHosts: !!js "[...ctx.webStartup.trustedHosts, ...(process.env.DSH_FULL_REMOTE_USE_NATIVE_PICKER === '1' ? [] : ['dsh-full-remote.invalid'])]"
+    trustedHosts: !!js "[...ctx.webStartup.trustedHosts, ...(process.env.DSH_REMOTE_PROXY_USE_NATIVE_PICKER === '1' ? [] : ['dsh-remote-proxy.invalid'])]"
 # Insert the authenticated reverse proxy into the Web composition. The row's id
 # is the package's name without its scope and the `dsh-` prefix.
-# Install with: dsh plugin --profile web add @tianyulu/dsh-full-remote
+# Install with: dsh plugin --profile web add @tianyulu/dsh-remote-proxy
 - insert:
-    - id: full-remote
-      name: '@tianyulu/dsh-full-remote'
+    - id: remote-proxy
+      name: '@tianyulu/dsh-remote-proxy'
       config:
         listenHost: 127.0.0.1
         listenPort: 3081

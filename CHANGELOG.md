@@ -1,7 +1,27 @@
 # Changelog
 
-All notable changes to dsh-full-remote (formerly dsh-reverse-proxy) are
-documented in this file.
+All notable changes to dsh-remote-proxy (formerly dsh-full-remote, and
+dsh-reverse-proxy before that) are documented in this file.
+
+## Unreleased
+
+### Changed
+
+- **The project is now dsh-remote-proxy**, and the npm package is
+  `@tianyulu/dsh-remote-proxy`. To move a profile over, remove
+  `@tianyulu/dsh-full-remote` and then add the new package:
+
+  ```sh
+  dsh plugin --profile web remove @tianyulu/dsh-full-remote
+  dsh plugin --profile web add @tianyulu/dsh-remote-proxy
+  ```
+
+  The access token and the signed-in devices are kept.
+- **Breaking:** the plugin id is `remote-proxy`. Settings written under
+  `- id: full-remote` in a profile's `cordis.patch.yml` take that id.
+- **Breaking:** the environment variable that keeps the host's native directory
+  chooser is `DSH_REMOTE_PROXY_USE_NATIVE_PICKER`, and the name the bundle adds
+  to `connection.trustedHosts` is `dsh-remote-proxy.invalid`.
 
 ## 0.7.0 (2026-12-31)
 

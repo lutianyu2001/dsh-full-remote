@@ -1,5 +1,5 @@
 /**
- * dsh-full-remote host entry (plugin id `full-remote`, as the patch manifest's row).
+ * dsh-remote-proxy host entry (plugin id `remote-proxy`, as the patch manifest's row).
  *
  * Composes three jobs behind one plugin row:
  *  - Config schema (Schemastery): every tunable, validated loudly at load.
@@ -15,7 +15,7 @@
  * SPDX-FileCopyrightText: 2026 JUANWANG-BUAA
  * SPDX-FileCopyrightText: 2026 Tianyu (Sky) Lu
  * SPDX-License-Identifier: MIT AND Apache-2.0
- * Modified by Tianyu (Sky) Lu in 2026: read the access token from a file, pass the remember-device settings and name the plugin full-remote
+ * Modified by Tianyu (Sky) Lu in 2026: read the access token from a file, pass the remember-device settings and name the plugin remote-proxy
  */
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { readFile } from 'node:fs/promises'
@@ -49,7 +49,7 @@ import { injectIndexEnhancements } from './index-enhancements.ts'
 import { createControlRoutes, type InviteResult } from './control-routes.ts'
 import type { RuntimeStatus } from './runtime-types.ts'
 
-export const name = 'full-remote'
+export const name = 'remote-proxy'
 export const inject = ['webServer']
 
 export { Config }
@@ -774,5 +774,5 @@ export function apply(ctx: RuntimeContext, config: RuntimeConfig) {
       untap()
       await runtime.dispose()
     }
-  }, 'full-remote')
+  }, 'remote-proxy')
 }

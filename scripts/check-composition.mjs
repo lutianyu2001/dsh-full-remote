@@ -11,7 +11,7 @@
  * SPDX-FileCopyrightText: 2026 JUANWANG-BUAA
  * SPDX-FileCopyrightText: 2026 Tianyu (Sky) Lu
  * SPDX-License-Identifier: MIT AND Apache-2.0
- * Modified by Tianyu (Sky) Lu in 2026: expect the plugin's row under the id full-remote
+ * Modified by Tianyu (Sky) Lu in 2026: expect the plugin's row under the id remote-proxy
  */
 import { readFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
@@ -49,12 +49,12 @@ function applyPatchIds(current, patch, label) {
 }
 
 const pluginRows = rows(pluginPatch)
-assertUnique('dsh-full-remote', pluginRows.map(row => row.id))
-if (!/^- id: connection\n\s{2}config:\n\s{4}trustedHosts: !!js .*DSH_FULL_REMOTE_USE_NATIVE_PICKER/m.test(pluginPatch)) {
-  throw new Error('connection.trustedHosts must keep the in-app directory picker unless DSH_FULL_REMOTE_USE_NATIVE_PICKER is 1')
+assertUnique('dsh-remote-proxy', pluginRows.map(row => row.id))
+if (!/^- id: connection\n\s{2}config:\n\s{4}trustedHosts: !!js .*DSH_REMOTE_PROXY_USE_NATIVE_PICKER/m.test(pluginPatch)) {
+  throw new Error('connection.trustedHosts must keep the in-app directory picker unless DSH_REMOTE_PROXY_USE_NATIVE_PICKER is 1')
 }
-if (!pluginRows.some(item => item.id === 'full-remote' && item.indent > 0)) {
-  throw new Error('missing full-remote insert')
+if (!pluginRows.some(item => item.id === 'remote-proxy' && item.indent > 0)) {
+  throw new Error('missing remote-proxy insert')
 }
 
 let baseIds
@@ -66,7 +66,7 @@ if (harnessDir !== undefined) {
   // A small fixture keeps local validation useful without a sibling checkout.
   baseIds = ['connection']
 }
-let finalIds = applyPatchIds(baseIds, pluginPatch, 'dsh-full-remote')
+let finalIds = applyPatchIds(baseIds, pluginPatch, 'dsh-remote-proxy')
 for (const path of extra) {
   finalIds = applyPatchIds(finalIds, await readFile(resolve(path), 'utf8'), path)
 }

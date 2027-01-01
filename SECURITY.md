@@ -1,6 +1,6 @@
 # Security Policy
 
-dsh-full-remote is an authentication gate in front of a loopback-trusted
+dsh-remote-proxy is an authentication gate in front of a loopback-trusted
 Web UI. Please take security issues seriously.
 
 ## Supported versions
